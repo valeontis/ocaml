@@ -2559,6 +2559,289 @@ let () =
     hints: ['For each datum, assign it to the nearest current centroid.', 'Accumulate a sum and a count for each cluster.', 'Replace each nonempty cluster’s centroid with its mean; decide how to handle an empty cluster and keep it unchanged here.'],
     hintsFr: ['Affectez chaque donnée au centroïde actuel le plus proche.', 'Calculez une somme et un effectif par groupe.', 'Remplacez le centroïde de chaque groupe non vide par sa moyenne ; ici, un groupe vide conserve son centroïde.']
   },
+  {
+    id: 'union-find', title: 'Union-Find', titleFr: 'Union-Find (compression et rang)',
+    description: 'Implement disjoint sets with path compression and union by rank. union returns false if both elements already belong to the same set.',
+    descriptionFr: 'Implémentez une structure d’ensembles disjoints avec compression de chemin et union par rang. union retourne false si les éléments sont déjà dans le même ensemble.',
+    difficulty: 'hard', category: 'Data Structures', categoryFr: 'Structures de données',
+    starterCode: `type union_find = { parent : int array; rank : int array }
+let create n = failwith "À implémenter"
+let rec find uf x = failwith "À implémenter"
+let union uf x y = failwith "À implémenter"`,
+    solution: `type union_find = { parent : int array; rank : int array }
+let create n = { parent = Array.init n (fun i -> i); rank = Array.make n 0 }
+let rec find uf x = if uf.parent.(x) = x then x else (uf.parent.(x) <- find uf uf.parent.(x); uf.parent.(x))
+let union uf x y =
+  let a = find uf x and b = find uf y in
+  if a = b then false else begin
+    if uf.rank.(a) < uf.rank.(b) then uf.parent.(a) <- b
+    else if uf.rank.(a) > uf.rank.(b) then uf.parent.(b) <- a
+    else (uf.parent.(b) <- a; uf.rank.(a) <- uf.rank.(a) + 1); true
+  end
+(* O(α(n)) amorti par opération ; espace O(n). *)`,
+    tests: `let () = let u=create 5 in assert (find u 2=2); assert (union u 0 1); assert (union u 1 2); assert (find u 0=find u 2); assert (not (union u 0 2)); assert (find u 3<>find u 0); print_endline "All tests passed!"`,
+    hints: ['Chaque élément commence comme racine.', 'find remonte à la racine puis compresse le chemin.', 'union compare les rangs des racines.'],
+    hintsFr: ['Chaque élément commence comme racine.', 'find remonte à la racine puis compresse le chemin.', 'union compare les rangs des racines.']
+  },
+  {
+    id: 'two-stack-queue', title: 'Queue with Two Stacks', titleFr: 'File à deux piles',
+    description: 'Implement a FIFO queue using two lists as stacks. dequeue returns None when empty.',
+    descriptionFr: 'Implémentez une file FIFO avec deux listes utilisées comme piles. dequeue renvoie None si la file est vide.',
+    difficulty: 'medium', category: 'Data Structures', categoryFr: 'Structures de données',
+    starterCode: `type 'a queue = { mutable input : 'a list; mutable output : 'a list }
+let create () = failwith "À implémenter"
+let enqueue q x = failwith "À implémenter"
+let dequeue q = failwith "À implémenter"`,
+    solution: `type 'a queue = { mutable input : 'a list; mutable output : 'a list }
+let create () = { input=[]; output=[] }
+let enqueue q x = q.input <- x :: q.input
+let dequeue q =
+  if q.output=[] then (q.output <- List.rev q.input; q.input <- []);
+  match q.output with [] -> None | x::xs -> q.output <- xs; Some x
+(* enqueue O(1), dequeue O(1) amorti ; espace O(n). *)`,
+    tests: `let () = let q=create () in assert (dequeue q=None); enqueue q 1; enqueue q 2; assert (dequeue q=Some 1); enqueue q 3; assert (dequeue q=Some 2); assert (dequeue q=Some 3); assert (dequeue q=None); print_endline "All tests passed!"`,
+    hints: ['Ajoutez les nouveaux éléments dans input.', 'Renversez input vers output seulement lorsque output est vide.', 'Le sommet de output est le plus ancien élément restant.'],
+    hintsFr: ['Ajoutez les nouveaux éléments dans input.', 'Renversez input vers output seulement lorsque output est vide.', 'Le sommet de output est le plus ancien élément restant.']
+  },
+  {
+    id: 'fold-right', title: 'Fold Right', titleFr: 'Pliage à droite (fold_right)',
+    description: 'Implement fold_right f [x1; ...; xn] acc = f x1 (f x2 (... (f xn acc))). Compare its recursion and stack use with fold_left.',
+    descriptionFr: 'Implémentez fold_right f [x1; ...; xn] acc = f x1 (f x2 (... (f xn acc))). Comparez sa récursivité et sa pile avec fold_left.',
+    difficulty: 'medium', category: 'Lists', categoryFr: 'Listes',
+    starterCode: `let rec fold_right f lst acc = failwith "À implémenter"`,
+    solution: `let rec fold_right f lst acc = match lst with [] -> acc | x::xs -> f x (fold_right f xs acc)
+(* Temps O(n), pile O(n) : cette définition n’est pas récursive terminale. *)`,
+    tests: `let () = assert (fold_right ( - ) [1;2;3] 0=2); assert (fold_right ( :: ) [1;2;3] []=[1;2;3]); assert (fold_right (+) [] 42=42); print_endline "All tests passed!"`,
+    hints: ['La liste vide renvoie acc.', 'Traitez récursivement la queue puis combinez avec la tête.', 'La soustraction met en évidence l’ordre de combinaison.'],
+    hintsFr: ['La liste vide renvoie acc.', 'Traitez récursivement la queue puis combinez avec la tête.', 'La soustraction met en évidence l’ordre de combinaison.']
+  },
+  {
+    id: 'avl-insert', title: 'AVL Insertion', titleFr: 'Insertion dans un arbre AVL',
+    description: 'Insert an integer into an AVL tree while preserving BST ordering and balance. Implement the four single/double rotation cases.',
+    descriptionFr: 'Insérez un entier dans un AVL en préservant l’ordre d’ABR et l’équilibre. Implémentez les quatre cas de rotation simple ou double.',
+    difficulty: 'hard', category: 'Trees', categoryFr: 'Arbres',
+    starterCode: `type avl = E | N of avl * int * avl
+let insert x tree = failwith "À implémenter"
+let height tree = failwith "À implémenter"`,
+    solution: `type avl = E | N of avl * int * avl
+let rec height = function E -> 0 | N(l,_,r) -> 1 + max (height l) (height r)
+let n l x r = N(l,x,r)
+let rebalance l x r =
+  let hl=height l and hr=height r in
+  if hl-hr > 1 then match l with
+  | E -> n l x r
+  | N(ll,y,lr) -> if height ll >= height lr then n ll y (n lr x r) else (match lr with E -> n l x r | N(a,z,b) -> n (n ll y a) z (n b x r))
+  else if hr-hl > 1 then match r with
+  | E -> n l x r
+  | N(rl,y,rr) -> if height rr >= height rl then n (n l x rl) y rr else (match rl with E -> n l x r | N(a,z,b) -> n (n l x a) z (n b y rr))
+  else n l x r
+let rec insert x = function E -> N(E,x,E) | N(l,y,r) when x<y -> rebalance (insert x l) y r | N(l,y,r) when x>y -> rebalance l y (insert x r) | t -> t
+(* O(log n) temps et pile pour un AVL équilibré. *)`,
+    tests: `let rec balanced = function E -> true | N(l,_,r) -> abs (height l-height r)<=1 && balanced l && balanced r
+let () = let t=List.fold_left (fun t x -> insert x t) E [1;2;3;4;5;6;7;8;9] in assert (balanced t); assert (height (insert 4 (insert 4 E))=1); assert (height E=0); print_endline "All tests passed!"`,
+    hints: ['Après l’insertion, comparez les hauteurs des deux sous-arbres.', 'Distinguez gauche-gauche, droite-droite, gauche-droite et droite-gauche.', 'Les rotations doubles combinent une rotation du fils et une rotation du nœud.'],
+    hintsFr: ['Après l’insertion, comparez les hauteurs des sous-arbres.', 'Distinguez les quatre cas gauche-gauche, droite-droite, gauche-droite et droite-gauche.', 'Une rotation double combine deux rotations simples.']
+  },
+  {
+    id: 'dfa-recognition', title: 'DFA Word Recognition', titleFr: 'Reconnaissance par un AFD',
+    description: 'The transition table has one row per state and one column per symbol a, b, ... Return whether the DFA accepts the word.',
+    descriptionFr: 'La table de transition a une ligne par état et une colonne par symbole a, b, ... Déterminez si l’AFD accepte le mot.',
+    difficulty: 'medium', category: 'Automata', categoryFr: 'Automates',
+    starterCode: `let dfa_accept start accepting transitions word = failwith "À implémenter"`,
+    solution: `let dfa_accept start accepting transitions word =
+  let state=ref start in
+  String.iter (fun c -> let a=Char.code c-Char.code 'a' in if !state>=0 then state := if a<0 || a>=Array.length transitions.(!state) then -1 else transitions.(!state).(a)) word;
+  !state>=0 && List.mem !state accepting
+(* Temps O(|mot|), espace O(1). *)`,
+    tests: `let t=[|[|1;0|];[|1;0|]|] in let () = assert (dfa_accept 0 [1] t "a"); assert (dfa_accept 0 [1] t "ba"); assert (not (dfa_accept 0 [1] t "bb")); assert (not (dfa_accept 0 [1] t "")); print_endline "All tests passed!"`,
+    hints: ['Partez de l’état initial.', 'Pour chaque lettre, suivez l’unique transition.', 'À la fin, testez si l’état courant est final.'],
+    hintsFr: ['Partez de l’état initial.', 'Pour chaque lettre, suivez l’unique transition.', 'À la fin, testez si l’état courant est final.']
+  },
+  {
+    id: 'nfa-recognition', title: 'NFA Word Recognition', titleFr: 'Reconnaissance par un AFND',
+    description: 'Each NFA transition maps a state and symbol to a list of states. Track all reachable states after reading the word.',
+    descriptionFr: 'Dans un AFND, un état et un symbole mènent à une liste d’états. Suivez tous les états atteignables après lecture du mot.',
+    difficulty: 'medium', category: 'Automata', categoryFr: 'Automates',
+    starterCode: `let nfa_accept start accepting transitions word = failwith "À implémenter"`,
+    solution: `let nfa_accept start accepting transitions word =
+  let states=ref [start] in
+  String.iter (fun c -> let a=Char.code c-Char.code 'a' in
+    let next=List.concat_map (fun q -> if a<0 || a>=Array.length transitions.(q) then [] else transitions.(q).(a)) !states in
+    states:=List.sort_uniq compare next) word;
+  List.exists (fun q -> List.mem q accepting) !states
+(* Temps O(|mot| × transitions parcourues), espace O(nombre d’états). *)`,
+    tests: `let t=[|[|[0;1];[]|];[|[];[2]|];[|[];[]|]|] in let () = assert (nfa_accept 0 [2] t "ab"); assert (not (nfa_accept 0 [2] t "a")); assert (nfa_accept 0 [0] t ""); print_endline "All tests passed!"`,
+    hints: ['Maintenez l’ensemble des états possibles, pas un état unique.', 'Pour chaque lettre, réunissez les destinations de tous les états courants.', 'Le mot est accepté si un des états obtenus est final.'],
+    hintsFr: ['Maintenez l’ensemble des états possibles, pas un état unique.', 'Pour chaque lettre, réunissez les destinations de tous les états courants.', 'Le mot est accepté si un des états obtenus est final.']
+  },
+  {
+    id: 'nfa-determinize', title: 'Subset Transition Core', titleFr: 'Transition sur un sous-ensemble',
+    description: 'Implement the transition and accepting-state check for a DFA state represented by a set of NFA states (no epsilon transitions). A complete reachable-state construction is provided in the following exercise.',
+    descriptionFr: 'Implémentez la transition et le test d’état final d’un état déterminisé représenté par un ensemble d’états d’AFND, sans transitions epsilon. La construction complète est proposée dans l’exercice suivant.',
+    difficulty: 'hard', category: 'Automata', categoryFr: 'Automates',
+    starterCode: `let move_subset transitions states symbol = failwith "À implémenter"
+let subset_accepting accepting states = failwith "À implémenter"`,
+    solution: `let move_subset transitions states symbol = List.concat_map (fun q -> transitions.(q).(symbol)) states |> List.sort_uniq compare
+let subset_accepting accepting states = List.exists (fun q -> List.mem q accepting) states
+(* Temps lié aux transitions sortantes, plus déduplication. *)`,
+    tests: `let t=[|[|[0;1];[]|];[|[];[2]|];[|[];[]|]|] in let () = assert (move_subset t [0] 0=[0;1]); assert (move_subset t [0;1] 1=[2]); assert (move_subset t [] 0=[]); assert (subset_accepting [2] [0;2]); assert (not (subset_accepting [2] [0;1])); print_endline "All tests passed!"`,
+    hints: ['Un état déterminisé représente un ensemble d’états de l’AFND.', 'La transition est l’union des transitions des états de l’ensemble.', 'Un ensemble est final s’il contient un état final de l’AFND.'],
+    hintsFr: ['Un état déterminisé représente un ensemble d’états de l’AFND.', 'La transition est l’union des transitions des états de l’ensemble.', 'Un ensemble est final s’il contient un état final de l’AFND.']
+  },
+  {
+    id: 'propositional-eval', title: 'Propositional Formula Evaluation', titleFr: 'Évaluation d’une formule propositionnelle',
+    description: 'Evaluate a propositional formula under a variable assignment represented by an association list.',
+    descriptionFr: 'Évaluez une formule propositionnelle avec une valuation représentée par une liste associative.',
+    difficulty: 'medium', category: 'Logic', categoryFr: 'Logique',
+    starterCode: `type formula = Var of string | Not of formula | And of formula * formula | Or of formula * formula | Imp of formula * formula\nlet eval valuation formula = failwith "À implémenter"`,
+    solution: `type formula = Var of string | Not of formula | And of formula*formula | Or of formula*formula | Imp of formula*formula\nlet rec eval valuation = function\n| Var x -> List.assoc x valuation | Not p -> not (eval valuation p)\n| And(p,q) -> eval valuation p && eval valuation q\n| Or(p,q) -> eval valuation p || eval valuation q\n| Imp(p,q) -> not (eval valuation p) || eval valuation q\n(* Temps O(taille formule × recherche valuation), pile O(profondeur). *)`,
+    tests: `let () = assert (eval ["p",true] (Or(Var "p",Var "q"))); assert (not (eval ["p",true;"q",false] (Imp(Var "p",Var "q")))); assert (eval ["p",false] (Imp(Var "p",Var "p"))); assert (not (eval ["p",true] (Not(Var "p")))); print_endline "All tests passed!"`,
+    hints: ['Associez chaque constructeur au connecteur logique correspondant.', 'L’implication est fausse uniquement si antécédent vrai et conséquent faux.', 'Utilisez && et || pour profiter de l’évaluation paresseuse.'],
+    hintsFr: ['Associez chaque constructeur au connecteur logique correspondant.', 'L’implication est fausse uniquement si antécédent vrai et conséquent faux.', '&& et || évaluent paresseusement.']
+  },
+  {
+    id: 'dpll-sat', title: 'DPLL SAT Solver', titleFr: 'Résolution SAT par DPLL',
+    description: 'Basic DPLL for CNF. A literal is (variable, polarity), a clause is a literal list, and a formula is a clause list. Return satisfiability.',
+    descriptionFr: 'DPLL pour une FNC. Un littéral est (variable, polarité), une clause est une liste de littéraux et une formule une liste de clauses. Retournez la satisfiabilité.',
+    difficulty: 'hard', category: 'Logic', categoryFr: 'Logique',
+    starterCode: `type literal = int * bool\ntype cnf = literal list list\nlet dpll formula = failwith "À implémenter"`,
+    solution: `type literal = int*bool\ntype cnf = literal list list\nlet dpll formula =\n  let rec solve clauses assignment =\n    let cs=List.filter_map (fun cl -> if List.exists (fun l->List.mem l assignment) cl then None else Some(List.filter (fun (v,p)->not(List.mem (v,not p) assignment)) cl)) clauses in\n    if List.exists ((=)[]) cs then false else if cs=[] then true else\n    match List.find_opt (function [_]->true | _->false) cs with\n    | Some [(v,p)] -> solve cs ((v,p)::assignment)\n    | _ -> let v,p=List.hd(List.hd cs) in solve cs ((v,p)::assignment) || solve cs ((v,not p)::assignment)\n  in solve formula []\n(* Pire cas exponentiel O(2^n × taille(F)); pile O(n). *)`,
+    tests: `let () = assert (dpll [[1,true];[1,false;2,true]]); assert (not (dpll [[1,true];[1,false]])); assert (dpll []); assert (not (dpll [[]])); assert (dpll [[1,true;2,true];[1,false;2,true];[1,true;2,false]]); print_endline "All tests passed!"`,
+    hints: ['Simplifiez les clauses sous l’affectation partielle.', 'Une clause vide signale un conflit ; une FNC sans clause est satisfaite.', 'Traitez les clauses unitaires puis branchez sur un littéral.'],
+    hintsFr: ['Simplifiez les clauses avec l’affectation partielle.', 'Une clause vide signale un conflit ; une FNC vide est satisfaite.', 'Traitez les clauses unitaires puis branchez sur un littéral.']
+  },
+  {
+    id: 'alpha-beta', title: 'Minimax with Alpha-Beta Pruning', titleFr: 'Min-Max avec élagage alpha-bêta',
+    description: 'Evaluate a complete game tree with alternating maximizing/minimizing levels and prune branches that cannot change the result.',
+    descriptionFr: 'Évaluez un arbre complet de jeu avec niveaux MAX/MIN alternés et élaguez les branches qui ne peuvent modifier le résultat.',
+    difficulty: 'hard', category: 'Search', categoryFr: 'Recherche arborescente',
+    starterCode: `type game = Score of int | Moves of game list\nlet alpha_beta tree = failwith "À implémenter"`,
+    solution: `type game = Score of int | Moves of game list\nlet alpha_beta tree =\n  let rec visit maxing alpha beta = function\n  | Score x -> x | Moves [] -> invalid_arg "empty node"\n  | Moves xs -> let value=ref (if maxing then min_int else max_int) and a=ref alpha and b=ref beta and rest=ref xs in\n    while !rest<>[] && !a < !b do let x=visit (not maxing) !a !b (List.hd !rest) in rest:=List.tl !rest;\n      if maxing then (value:=max !value x; a:=max !a !value) else (value:=min !value x; b:=min !b !value)\n    done; !value\n  in visit true min_int max_int tree\n(* O(b^d) pire cas, O(b^(d/2)) avec ordre idéal ; pile O(d). *)`,
+    tests: `let () = assert (alpha_beta (Moves [Moves [Score 3;Score 5];Moves [Score 2;Score 9]])=3); assert (alpha_beta (Score 7)=7); assert (alpha_beta (Moves [Moves [Score (-4);Score 0];Moves [Score 2;Score 1]])=1); print_endline "All tests passed!"`,
+    hints: ['MAX choisit le maximum et MIN le minimum.', 'Transmettez alpha et beta, les meilleures garanties respectives.', 'Élaguez quand alpha >= beta.'],
+    hintsFr: ['MAX choisit le maximum et MIN le minimum.', 'Transmettez alpha et beta, les meilleures garanties respectives.', 'Élaguez quand alpha >= beta.']
+  },
+  {
+    id: 'game-attractor', title: 'Game Graph Attractor', titleFr: 'Attracteur d’un graphe de jeu',
+    description: 'Compute vertices from which Player 0 can force reaching target. owner.(v)=0: some successor suffices; owner.(v)=1: every successor must be in the set.',
+    descriptionFr: 'Calculez les sommets depuis lesquels le joueur 0 peut forcer l’atteinte de target. owner.(v)=0 : un successeur suffit ; owner.(v)=1 : tous les successeurs doivent appartenir à l’ensemble.',
+    difficulty: 'hard', category: 'Graphs', categoryFr: 'Graphes',
+    starterCode: `let attractor successors owner target = failwith "À implémenter"`,
+    solution: `let attractor successors owner target =\n  let n=Array.length successors and win=Array.make (Array.length successors) false in\n  List.iter (fun v->win.(v)<-true) target;\n  let changed=ref true in while !changed do changed:=false;\n    for v=0 to n-1 do if not win.(v) then let s=successors.(v) in\n      let yes=if owner.(v)=0 then List.exists (fun u->win.(u)) s else s<>[] && List.for_all (fun u->win.(u)) s in\n      if yes then (win.(v)<-true; changed:=true)\n    done\n  done;\n  Array.to_list (Array.mapi (fun i b->i,b) win) |> List.filter_map (fun(i,b)->if b then Some i else None)\n(* O(V(V+E)) par passes, espace O(V+E). *)`,
+    tests: `let () = assert (attractor [|[1];[2];[1;3];[]|] [|0;1;0;1|] [3]=[0;1;2;3]); assert (attractor [|[1];[]|] [|0;1|] [1]=[0;1]); assert (attractor [|[1];[]|] [|1;1|] [1]=[1]); assert (attractor [||] [||] []=[]); print_endline "All tests passed!"`,
+    hints: ['Initialisez l’ensemble avec les sommets cibles.', 'Ajoutez un sommet de 0 avec au moins un successeur gagnant.', 'Ajoutez un sommet de 1 seulement si tous ses successeurs sont gagnants, puis itérez jusqu’au point fixe.'],
+    hintsFr: ['Initialisez avec les sommets cibles.', 'Ajoutez un sommet de 0 avec un successeur gagnant.', 'Ajoutez un sommet de 1 si tous ses successeurs sont gagnants, puis répétez jusqu’au point fixe.']
+  },
+  {
+    id: 'lzw', title: 'LZW Compression', titleFr: 'Compression LZW',
+    description: 'Encode a byte string with LZW. Initially each one-byte string maps to its byte value (0..255); return emitted codes.',
+    descriptionFr: 'Encodez une chaîne d’octets avec LZW. Chaque chaîne d’un octet est initialement associée à sa valeur (0..255) ; retournez les codes émis.',
+    difficulty: 'hard', category: 'Compression', categoryFr: 'Compression',
+    starterCode: `let lzw_encode text = failwith "À implémenter"`,
+    solution: `let lzw_encode text =\n  let d=Hashtbl.create 512 in for i=0 to 255 do Hashtbl.add d (String.make 1 (Char.chr i)) i done;\n  let next=ref 256 and w=ref "" and out=ref [] in\n  String.iter (fun c -> let wc= !w ^ String.make 1 c in\n    if Hashtbl.mem d wc then w:=wc else (out:=Hashtbl.find d !w :: !out; Hashtbl.add d wc !next; incr next; w:=String.make 1 c)) text;\n  if !w<>"" then out:=Hashtbl.find d !w :: !out; List.rev !out\n(* O(n) attendu avec hachage, hors coût des concaténations ; espace O(n). *)`,
+    tests: `let () = assert (lzw_encode ""=[]); assert (lzw_encode "A"=[65]); assert (lzw_encode "ABABABA"=[65;66;256;258]); print_endline "All tests passed!"`,
+    hints: ['Gardez le plus long préfixe courant déjà dans le dictionnaire.', 'Quand son extension par l’octet suivant est absente, émettez le code et ajoutez cette extension.', 'Émettez le dernier préfixe après la boucle.'],
+    hintsFr: ['Gardez le plus long préfixe courant du dictionnaire.', 'Quand son extension manque, émettez son code et ajoutez cette extension.', 'Émettez le dernier préfixe après la boucle.']
+  },
+  {
+    id: 'regex-thompson', title: 'Thompson Construction', titleFr: 'Construction de Thompson',
+    description: 'Convert a regular-expression AST (empty language, epsilon, character, union, concatenation, Kleene star) into an epsilon-NFA.',
+    descriptionFr: 'Convertissez un AST d’expression régulière (langage vide, epsilon, caractère, union, concaténation, étoile) en AFND à transitions epsilon.',
+    difficulty: 'hard', category: 'Automata', categoryFr: 'Automates',
+    starterCode: `type regex = Zero | Eps | Char of char | Alt of regex * regex | Seq of regex * regex | Star of regex\ntype enfa = { start:int; final:int; transitions:(int * char option * int) list; states:int }\nlet thompson expression = failwith "À implémenter"`,
+    solution: `type regex = Zero | Eps | Char of char | Alt of regex*regex | Seq of regex*regex | Star of regex\ntype enfa = { start:int; final:int; transitions:(int*char option*int) list; states:int }\nlet thompson expression =\n  let next=ref 0 and edges=ref [] in\n  let fresh ()=let x= !next in incr next; x in\n  let edge a c b=edges:=(a,c,b)::!edges in\n  let rec build = function\n  | Zero -> fresh (), fresh ()\n  | Eps -> let s=fresh() and f=fresh() in edge s None f; s,f\n  | Char c -> let s=fresh() and f=fresh() in edge s (Some c) f; s,f\n  | Alt(a,b) -> let s=fresh() and f=fresh() in let x,y=build a and u,v=build b in edge s None x; edge s None u; edge y None f; edge v None f; s,f\n  | Seq(a,b) -> let s,y=build a and u,f=build b in edge y None u; s,f\n  | Star r -> let s=fresh() and f=fresh() in let x,y=build r in edge s None f; edge s None x; edge y None x; edge y None f; s,f\n  in let s,f=build expression in {start=s; final=f; transitions=List.rev !edges; states= !next}\n(* Temps et espace O(taille de l’AST), au plus 2 états par nœud. *)`,
+    tests: `let accepts a word = let closure qs = let rec go seen = function []->seen | q::rest when List.mem q seen -> go seen rest | q::rest -> let more=List.filter_map (fun(u,c,v)->if u=q && c=None then Some v else None) a.transitions in go (q::seen) (more@rest) in go [] qs in let states=ref (closure [a.start]) in String.iter (fun ch -> let dest=List.concat_map (fun q->List.filter_map (fun(u,c,v)->if u=q && c=Some ch then Some v else None) a.transitions) !states in states:=closure dest) word; List.mem a.final !states\nlet () = assert (accepts (thompson (Seq(Char 'a', Star(Char 'b')))) "abbb"); assert (accepts (thompson Eps) ""); assert (not (accepts (thompson (Char 'a')) "b")); print_endline "All tests passed!"`,
+    hints: ['Chaque fragment possède une entrée et une sortie.', 'La concaténation relie les fragments avec une transition epsilon.', 'Union et étoile nécessitent des états frais et des transitions epsilon.'],
+    hintsFr: ['Chaque fragment possède une entrée et une sortie.', 'La concaténation relie les fragments avec une transition epsilon.', 'Union et étoile nécessitent des états frais et des transitions epsilon.']
+  },
+  {
+    id: 'bellman-ford', title: 'Bellman-Ford', titleFr: 'Bellman-Ford',
+    description: 'Edges are (source, destination, weight). Return distances from source, max_int for unreachable vertices; raise Failure if a reachable negative cycle exists.',
+    descriptionFr: 'Les arcs sont (départ, arrivée, poids). Retournez les distances depuis source, max_int pour les sommets inaccessibles ; levez Failure en présence d’un cycle négatif accessible.',
+    difficulty: 'hard', category: 'Graphs', categoryFr: 'Graphes',
+    starterCode: `let bellman_ford n edges source = failwith "À implémenter"`,
+    solution: `let bellman_ford n edges source =\n  let d=Array.make n max_int in d.(source)<-0;\n  for _=1 to n-1 do List.iter (fun (u,v,w)->if d.(u)<>max_int && d.(u)+w<d.(v) then d.(v)<-d.(u)+w) edges done;\n  if List.exists (fun (u,v,w)->d.(u)<>max_int && d.(u)+w<d.(v)) edges then failwith "negative cycle"; d\n(* O(VE) temps, O(V) espace. *)`,
+    tests: `let () = assert (bellman_ford 4 [0,1,1;0,2,4;1,2,-2;2,3,3] 0=[|0;1;(-1);2|]); assert ((bellman_ford 3 [0,1,2] 0).(2)=max_int); let raised=try ignore(bellman_ford 3 [0,1,1;1,2,-2;2,1,-2] 0); false with Failure _->true in assert raised; print_endline "All tests passed!"`,
+    hints: ['Initialisez source à zéro, les autres distances à l’infini.', 'Relâchez tous les arcs V-1 fois.', 'Un relâchement encore possible révèle un cycle négatif accessible.'],
+    hintsFr: ['Initialisez source à zéro, les autres distances à l’infini.', 'Relâchez tous les arcs V-1 fois.', 'Un relâchement encore possible révèle un cycle négatif accessible.']
+  },
+  {
+    id: 'prim', title: 'Prim Minimum Spanning Tree', titleFr: 'Arbre couvrant minimum de Prim',
+    description: 'For a connected undirected weighted graph in adjacency arrays, return the MST total weight. Use an O(V²) array implementation.',
+    descriptionFr: 'Dans un graphe non orienté pondéré connexe en listes d’adjacence, retournez le poids de l’arbre couvrant minimum. Utilisez une implémentation en O(V²) avec tableaux.',
+    difficulty: 'hard', category: 'Graphs', categoryFr: 'Graphes',
+    starterCode: `let prim graph = failwith "À implémenter"`,
+    solution: `let prim graph =\n  let n=Array.length graph in if n=0 then 0 else\n  let key=Array.make n max_int and used=Array.make n false in key.(0)<-0; let total=ref 0 in\n  for _=1 to n do let u=ref (-1) in for v=0 to n-1 do if not used.(v) && (!u=(-1) || key.(v)<key.(!u)) then u:=v done;\n    if !u=(-1) || key.(!u)=max_int then invalid_arg "disconnected graph"; used.(!u)<-true; total:=!total+key.(!u);\n    List.iter (fun(v,w)->if not used.(v) && w<key.(v) then key.(v)<-w) graph.(!u)\n  done; !total\n(* O(V²+E) temps, O(V) espace. *)`,
+    tests: `let () = assert (prim [|[1,1;2,4];[0,1;2,2];[0,4;1,2]|]=3); assert (prim [||]=0); assert (prim [|[1,7];[0,7]|]=7); let raised=try ignore(prim [|[];[]|]); false with Invalid_argument _->true in assert raised; print_endline "All tests passed!"`,
+    hints: ['Maintenez pour chaque sommet le poids minimal d’une arête vers l’arbre courant.', 'Ajoutez le sommet non choisi de plus petite clé.', 'Mettez à jour ses voisins et détectez un graphe déconnecté.'],
+    hintsFr: ['Maintenez pour chaque sommet le poids minimal d’une arête vers l’arbre courant.', 'Ajoutez le sommet non choisi de plus petite clé.', 'Mettez à jour ses voisins et détectez un graphe déconnecté.']
+  },
+  {
+    id: 'knapsack-01', title: '0/1 Knapsack', titleFr: 'Sac à dos 0/1',
+    description: 'Compute the maximum value under a capacity constraint; each item can be selected at most once.',
+    descriptionFr: 'Calculez la valeur maximale sans dépasser la capacité ; chaque objet peut être choisi au plus une fois.',
+    difficulty: 'medium', category: 'Dynamic Programming', categoryFr: 'Programmation dynamique',
+    starterCode: `let knapsack weights values capacity = failwith "À implémenter"`,
+    solution: `let knapsack weights values capacity =\n  let dp=Array.make (capacity+1) 0 in\n  for i=0 to Array.length weights-1 do for c=capacity downto weights.(i) do dp.(c)<-max dp.(c) (dp.(c-weights.(i))+values.(i)) done done; dp.(capacity)\n(* O(nC) temps, O(C) espace. Parcours descendant pour usage 0/1. *)`,
+    tests: `let () = assert (knapsack [|2;3;4|] [|4;5;7|] 5=9); assert (knapsack [||] [||] 10=0); assert (knapsack [|5|] [|100|] 4=0); assert (knapsack [|1;1;1|] [|2;3;4|] 2=7); print_endline "All tests passed!"`,
+    hints: ['Interprétez dp.(c) comme la meilleure valeur pour une capacité c.', 'Pour chaque objet, comparez le choix de le laisser et de le prendre.', 'Parcourez les capacités à rebours pour ne pas reprendre un objet.'],
+    hintsFr: ['Interprétez dp.(c) comme la meilleure valeur pour une capacité c.', 'Comparez le choix de laisser ou prendre chaque objet.', 'Parcourez les capacités à rebours pour ne pas reprendre un objet.']
+  },
+  {
+    id: 'levenshtein', title: 'Levenshtein Distance', titleFr: 'Distance de Levenshtein',
+    description: 'Compute the minimum number of insertions, deletions, and substitutions needed to transform one string into another.',
+    descriptionFr: 'Calculez le nombre minimal d’insertions, suppressions et substitutions pour transformer une chaîne en une autre.',
+    difficulty: 'medium', category: 'Dynamic Programming', categoryFr: 'Programmation dynamique',
+    starterCode: `let levenshtein a b = failwith "À implémenter"`,
+    solution: `let levenshtein a b =\n  let n=String.length a and m=String.length b in\n  let d=Array.init (n+1) (fun i->Array.init (m+1) (fun j->if i=0 then j else if j=0 then i else 0)) in\n  for i=1 to n do for j=1 to m do let c=if a.[i-1]=b.[j-1] then 0 else 1 in d.(i).(j)<-min (d.(i-1).(j)+1) (min (d.(i).(j-1)+1) (d.(i-1).(j-1)+c)) done done; d.(n).(m)\n(* O(|a||b|) temps et espace ; deux lignes réduisent l’espace à O(min(|a|,|b|)). *)`,
+    tests: `let () = assert (levenshtein "kitten" "sitting"=3); assert (levenshtein "" "abc"=3); assert (levenshtein "abc" ""=3); assert (levenshtein "same" "same"=0); assert (levenshtein "a" "b"=1); print_endline "All tests passed!"`,
+    hints: ['Initialisez la distance aux préfixes vides avec les longueurs correspondantes.', 'Pour chaque paire de préfixes, considérez insertion, suppression et substitution.', 'La substitution coûte zéro si les derniers caractères coïncident.'],
+    hintsFr: ['Initialisez les préfixes vides avec leurs longueurs.', 'Considérez insertion, suppression et substitution pour chaque paire de préfixes.', 'La substitution coûte zéro si les caractères finaux sont égaux.']
+  },
+  {
+    id: 'trie', title: 'Trie Prefix Tree', titleFr: 'Arbre préfixe (Trie)',
+    description: 'Build a trie for lowercase words and implement membership lookup. A terminal flag distinguishes a stored word from a prefix only.',
+    descriptionFr: 'Construisez un trie pour des mots minuscules et implémentez la recherche. Un booléen terminal distingue un mot stocké d’un simple préfixe.',
+    difficulty: 'medium', category: 'Data Structures', categoryFr: 'Structures de données',
+    starterCode: `type trie = { mutable terminal:bool; children:(char,trie) Hashtbl.t }\nlet empty () = failwith "À implémenter"\nlet insert root word = failwith "À implémenter"\nlet contains root word = failwith "À implémenter"`,
+    solution: `type trie = { mutable terminal:bool; children:(char,trie) Hashtbl.t }\nlet empty () = {terminal=false; children=Hashtbl.create 8}\nlet insert root word = let node=ref root in String.iter (fun c -> if not(Hashtbl.mem (!node).children c) then Hashtbl.add (!node).children c (empty()); node:=Hashtbl.find (!node).children c) word; (!node).terminal<-true\nlet contains root word = let node=ref (Some root) in String.iter (fun c -> node:=match !node with None->None | Some n->Hashtbl.find_opt n.children c) word; match !node with Some n->n.terminal | None->false\n(* Recherche/insertion O(longueur du mot) attendu ; espace O(nombre de préfixes distincts). *)`,
+    tests: `let () = let t=empty() in insert t "chat"; insert t "chien"; insert t ""; assert (contains t "chat"); assert (contains t "chien"); assert (contains t ""); assert (not(contains t "cha")); assert (not(contains t "chats")); assert (not(contains t "chou")); print_endline "All tests passed!"`,
+    hints: ['À chaque caractère, consultez la table de hachage des enfants.', 'Créez le nœud enfant manquant pendant l’insertion.', 'À la fin du mot, marquez le nœud terminal ; un préfixe ne suffit pas pour contains.'],
+    hintsFr: ['À chaque caractère, consultez la table de hachage des enfants.', 'Créez le nœud enfant manquant pendant l’insertion.', 'À la fin du mot, marquez le nœud terminal ; un préfixe ne suffit pas pour contains.']
+  },
+  {
+    id: 'id3', title: 'ID3 Information Gain', titleFr: 'Gain d’information ID3',
+    description: 'As a first ID3 step, compute the attribute index with greatest information gain for a categorical dataset with boolean labels in the last column. A complete tree construction is provided in the following exercise.',
+    descriptionFr: 'Première étape d’ID3 : calculez l’indice de l’attribut de plus grand gain d’information pour des données catégorielles à étiquettes booléennes. La construction complète de l’arbre est proposée dans l’exercice suivant.',
+    difficulty: 'hard', category: 'Artificial Intelligence', categoryFr: 'Intelligence artificielle',
+    starterCode: `let id3_best_attribute rows = failwith "À implémenter"`,
+    solution: `let entropy positives total = if positives=0 || positives=total then 0. else let p=float positives /. float total in -.p *. log p /. log 2. -. (1.-.p) *. log (1.-.p) /. log 2.\nlet id3_best_attribute rows =\n  if rows=[] then invalid_arg "empty dataset";\n  let width=List.length (List.hd rows)-1 in\n  let label r=List.nth r width in\n  let base=entropy (List.length(List.filter label rows)) (List.length rows) in\n  let gain i = let groups=Hashtbl.create 8 in List.iter (fun row->let k=List.nth row i in let old=try Hashtbl.find groups k with Not_found->[] in Hashtbl.replace groups k (label row::old)) rows;\n    base -. Hashtbl.fold (fun _ ys sum -> sum +. float(List.length ys) /. float(List.length rows) *. entropy (List.length(List.filter Fun.id ys)) (List.length ys)) groups 0. in\n  let best=ref 0 in for i=1 to width-1 do if gain i > gain !best then best:=i done; !best\n(* Temps O(mn) attendu avec hachage, espace O(n) ; m attributs, n exemples. *)`,
+    tests: `let () = assert (id3_best_attribute [[false;false];[false;false];[true;true];[true;true]]=0); assert (id3_best_attribute [[false;false;false];[true;false;true];[false;true;true];[true;true;true]]=1); let raised=try ignore(id3_best_attribute []); false with Invalid_argument _->true in assert raised; print_endline "All tests passed!"`,
+    hints: ['Calculez l’entropie de la classe avant séparation.', 'Pour chaque attribut, regroupez les exemples par valeur et calculez l’entropie pondérée.', 'Le gain est l’entropie initiale moins l’entropie après séparation.'],
+    hintsFr: ['Calculez l’entropie de la classe avant séparation.', 'Regroupez les exemples par valeur et calculez l’entropie pondérée.', 'Le gain est l’entropie initiale moins l’entropie après séparation.']
+  },
+  {
+    id: 'subset-dfa-build', title: 'Full NFA Determinization', titleFr: 'Déterminisation complète d’un AFND',
+    description: 'Build all reachable DFA states using subset construction. NFA transitions are indexed by state and alphabet symbol; epsilon transitions are not used.',
+    descriptionFr: 'Construisez tous les états accessibles de l’AFD par la méthode des sous-ensembles. Les transitions de l’AFND sont indexées par état et symbole ; aucune transition epsilon.',
+    difficulty: 'hard', category: 'Automata', categoryFr: 'Automates',
+    starterCode: `let determinize transitions start accepting alphabet_size = failwith "À implémenter"`,
+    solution: `let determinize transitions start accepting alphabet_size =\n  let initial=[start] and ids=Hashtbl.create 16 and states=ref [] and rows=ref [] and queue=Queue.create () and next=ref 0 in\n  let add set = try Hashtbl.find ids set with Not_found -> let id= !next in incr next; Hashtbl.add ids set id; states:=set::!states; Queue.add set queue; id in\n  ignore(add initial);\n  while not(Queue.is_empty queue) do\n    let set=Queue.take queue in\n    let row=Array.init alphabet_size (fun a -> let dest=List.concat_map (fun q->transitions.(q).(a)) set |> List.sort_uniq compare in add dest) in\n    rows:=row::!rows\n  done;\n  let subsets=Array.of_list(List.rev !states) in\n  let delta=Array.of_list(List.rev !rows) in\n  let finals=Array.map (fun set->List.exists (fun q->List.mem q accepting) set) subsets in\n  (subsets,delta,finals)\n(* O(2^n × alphabet × transition work) au pire ; espace O(2^n × alphabet). *)`,
+    tests: `let () = let t=[|[|[0;1];[]|];[|[];[1]|]|] in let sets,d,f=determinize t 0 [1] 2 in assert (Array.length sets=4); assert (sets.(0)=[0]); assert (f.(1)); assert (d.(0).(0)=1); assert (d.(1).(1)=3); assert (d.(3).(0)=2); print_endline "All tests passed!"`,
+    hints: ['Un état déterminisé est un ensemble trié d’états de l’AFND.', 'Partez de {start} et ajoutez les ensembles atteints par chaque symbole.', 'Utilisez une file et une table de hachage pour ne traiter chaque ensemble qu’une fois.'],
+    hintsFr: ['Un état déterminisé est un ensemble trié d’états de l’AFND.', 'Partez de {start} et ajoutez les ensembles atteints par chaque symbole.', 'Une file et une table de hachage permettent de traiter chaque ensemble une fois.']
+  },
+  {
+    id: 'id3-tree-build', title: 'ID3 Decision Tree Construction', titleFr: 'Construction d’un arbre de décision ID3',
+    description: 'Build an ID3 classifier for categorical string-array features and boolean labels. Nodes store the original feature index, branches, and a majority fallback for unseen values.',
+    descriptionFr: 'Construisez un classifieur ID3 pour des caractéristiques catégorielles (tableaux de chaînes) et des étiquettes booléennes. Les nœuds stockent l’indice d’origine, les branches et la classe majoritaire par défaut.',
+    difficulty: 'hard', category: 'Artificial Intelligence', categoryFr: 'Intelligence artificielle',
+    starterCode: `type id3_tree = Leaf of bool | Node of int * (string * id3_tree) list * bool\nlet id3_build examples feature_count = failwith "À implémenter"\nlet id3_predict tree features = failwith "À implémenter"`,
+    solution: `type id3_tree = Leaf of bool | Node of int * (string * id3_tree) list * bool\ntype example = string array * bool\nlet entropy p n = if p=0 || p=n then 0. else let x=float p /. float n in -.x*.log x/.log 2. -. (1.-.x)*.log(1.-.x)/.log 2.\nlet id3_build examples feature_count =\n  let rec build rows attrs =\n    let n=List.length rows in\n    if n=0 then Leaf false else\n    let positives=List.fold_left (fun k (_,y)->if y then k+1 else k) 0 rows in\n    let majority=positives*2>n in\n    if positives=0 || positives=n then Leaf majority else if attrs=[] then Leaf majority else\n    let base=entropy positives n in\n    let gain i = let groups=Hashtbl.create 8 in List.iter(fun(x,y)->let v=x.(i) in let old=try Hashtbl.find groups v with Not_found->[] in Hashtbl.replace groups v ((x,y)::old)) rows;\n      base -. Hashtbl.fold(fun _ rs s->let p=List.fold_left(fun k (_,y)->if y then k+1 else k) 0 rs in s+.float(List.length rs)/.float n*.entropy p (List.length rs)) groups 0. in\n    let best=List.fold_left(fun b i->if gain i>gain b then i else b)(List.hd attrs)(List.tl attrs) in\n    let groups=Hashtbl.create 8 in List.iter(fun(x,y)->let v=x.(best) in let old=try Hashtbl.find groups v with Not_found->[] in Hashtbl.replace groups v ((x,y)::old)) rows;\n    let rest=List.filter ((<>) best) attrs in\n    Node(best,Hashtbl.fold(fun v rs acc->(v,build rs rest)::acc) groups [],majority)\n  in build examples (List.init feature_count (fun i->i) )\nlet rec id3_predict tree features = match tree with Leaf b->b | Node(i,branches,default)->try id3_predict (List.assoc features.(i) branches) features with Not_found->default\n(* Complexité O(m n log n) attendue par niveau, profondeur au plus m ; espace O(nm). *)`,
+    tests: `let () = let rows=[([|"sunny";"hot"|],false);([|"rain";"cold"|],true);([|"sunny";"cold"|],false)] in let t=id3_build rows 2 in assert (not(id3_predict t [|"sunny";"hot"|])); assert (id3_predict t [|"rain";"cold"|]); assert (not(id3_predict t [|"unknown";"hot"|])); assert (id3_predict (id3_build [] 0) [||]=false); print_endline "All tests passed!"`,
+    hints: ['Arrêtez si les exemples sont tous de la même classe ou si aucun attribut ne reste.', 'Choisissez l’attribut de plus grand gain d’information.', 'Construisez récursivement une branche par valeur observée et gardez la majorité pour les valeurs inconnues.'],
+    hintsFr: ['Arrêtez si tous les exemples ont la même classe ou s’il ne reste aucun attribut.', 'Choisissez l’attribut de gain d’information maximal.', 'Construisez une branche par valeur et gardez la majorité pour les valeurs inconnues.']
+  },
 ];
 
 export const categories = [...new Set(exercises.map(e => e.category))];
