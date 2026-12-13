@@ -1995,7 +1995,570 @@ let () =
       'L\'ordre post inverse donne l\'ordre topologique',
       'Traitez tous les nœuds en cas de composantes non connexes'
     ]
-  }
+  },
+  {
+    id: 'binary-search',
+    title: 'Binary Search',
+    titleFr: 'Recherche dichotomique',
+    description: 'Implement binary search on a sorted integer array. Return the index of target, or -1 if it is absent. Aim for O(log n) time.',
+    descriptionFr: 'Implémentez la recherche dichotomique dans un tableau d’entiers trié. Retournez l’indice de la cible, ou -1 si elle est absente. Visez une complexité O(log n).',
+    difficulty: 'medium',
+    category: 'Algorithms',
+    categoryFr: 'Algorithmes',
+    starterCode: `(* Search a sorted array in logarithmic time *)
+let binary_search a target =
+  failwith "TODO"`,
+    solution: `let binary_search a target =
+  let left = ref 0 and right = ref (Array.length a - 1) in
+  let answer = ref (-1) in
+  while !left <= !right && !answer = -1 do
+    let mid = !left + (!right - !left) / 2 in
+    if a.(mid) = target then answer := mid
+    else if a.(mid) < target then left := mid + 1
+    else right := mid - 1
+  done;
+  !answer`,
+    tests: `let () =
+  assert (binary_search [||] 3 = -1);
+  assert (binary_search [|1; 3; 5; 7; 9|] 1 = 0);
+  assert (binary_search [|1; 3; 5; 7; 9|] 7 = 3);
+  assert (binary_search [|1; 3; 5; 7; 9|] 4 = -1);
+  print_endline "All tests passed!"`,
+    hints: ['Maintain a search interval [left, right].', 'Compare the middle value with the target and discard half the interval.', 'Be careful when the interval becomes empty and when updating the bounds.'],
+    hintsFr: ['Maintenez un intervalle de recherche [gauche, droite].', 'Comparez la valeur du milieu à la cible et éliminez la moitié correspondante.', 'Gérez le cas où l’intervalle devient vide et la mise à jour des bornes.']
+  },
+  {
+    id: 'floyd-warshall',
+    title: 'Floyd–Warshall',
+    titleFr: 'Floyd–Warshall',
+    description: 'Given a weighted directed graph as an adjacency matrix (infinity means no edge), compute all-pairs shortest path distances. The diagonal is zero.',
+    descriptionFr: 'À partir de la matrice d’adjacence pondérée d’un graphe orienté (infinity signifie absence d’arc), calculez les distances des plus courts chemins entre toutes les paires. La diagonale vaut zéro.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* Return a new matrix of all-pairs shortest distances *)
+let floyd_warshall dist =
+  failwith "TODO"`,
+    solution: `let floyd_warshall dist =
+  let n = Array.length dist in
+  let d = Array.map Array.copy dist in
+  for k = 0 to n - 1 do
+    for i = 0 to n - 1 do
+      for j = 0 to n - 1 do
+        if d.(i).(k) <> max_int && d.(k).(j) <> max_int then
+          d.(i).(j) <- min d.(i).(j) (d.(i).(k) + d.(k).(j))
+      done
+    done
+  done;
+  d`,
+    tests: `let inf = max_int
+let () =
+  let d = [|[|0; 3; inf; 7|]; [|8; 0; 2; inf|]; [|5; inf; 0; 1|]; [|2; inf; inf; 0|]|] in
+  let r = floyd_warshall d in
+  assert (r.(0).(2) = 5);
+  assert (r.(0).(3) = 6);
+  assert (r.(3).(2) = 7);
+  assert (d.(0).(2) = inf);
+  print_endline "All tests passed!"`,
+    hints: ['Use an intermediate vertex k and consider every pair (i, j).', 'At stage k, allow paths whose intermediate vertices come from the first k vertices.', 'Copy the input matrix so the function does not modify its argument; guard additions involving infinity.'],
+    hintsFr: ['Faites intervenir un sommet intermédiaire k pour chaque paire (i, j).', 'À l’étape k, autorisez les chemins dont les sommets intermédiaires sont parmi les k premiers.', 'Copiez la matrice d’entrée et évitez les additions impliquant infinity.']
+  },
+  {
+    id: 'dijkstra',
+    title: 'Dijkstra Shortest Paths',
+    titleFr: 'Plus courts chemins de Dijkstra',
+    description: 'For a graph represented by adjacency lists (node, weight), compute distances from source. All weights must be non-negative; use max_int for unreachable nodes.',
+    descriptionFr: 'Dans un graphe représenté par des listes de successeurs (sommet, poids), calculez les distances depuis source. Les poids sont positifs ou nuls ; utilisez max_int pour les sommets inaccessibles.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* Graph: (node, outgoing weighted edges) list *)
+let dijkstra graph source =
+  failwith "TODO"`,
+    solution: `let dijkstra graph source =
+  let n = List.length graph in
+  let dist = Array.make n max_int and done_ = Array.make n false in
+  dist.(source) <- 0;
+  for _ = 0 to n - 1 do
+    let u = ref (-1) in
+    for v = 0 to n - 1 do
+      if not done_.(v) && dist.(v) <> max_int && (!u = -1 || dist.(v) < dist.(!u)) then u := v
+    done;
+    if !u <> -1 then begin
+      done_.(!u) <- true;
+      let edges = try List.assoc !u graph with Not_found -> [] in
+      List.iter (fun (v, w) ->
+        if dist.(!u) <= max_int - w && dist.(!u) + w < dist.(v) then
+          dist.(v) <- dist.(!u) + w
+      ) edges
+    end
+  done;
+  dist`,
+    tests: `let () =
+  let g = [0, [1, 4; 2, 1]; 1, [3, 1]; 2, [1, 2; 3, 5]; 3, []] in
+  let d = dijkstra g 0 in
+  assert (d = [|0; 3; 1; 4|]);
+  let d2 = dijkstra [0, [1, 2]; 1, []; 2, []] 0 in
+  assert (d2.(2) = max_int);
+  print_endline "All tests passed!"`,
+    hints: ['Repeatedly choose the not-yet-finalized reachable vertex with smallest tentative distance.', 'Relax each outgoing edge from that vertex.', 'A simple array implementation is enough here; a priority queue improves the complexity.'],
+    hintsFr: ['Choisissez à chaque étape le sommet accessible non traité de plus petite distance provisoire.', 'Relâchez chacun de ses arcs sortants.', 'Une implémentation avec tableau suffit ici ; un tas améliore la complexité.']
+  },
+  {
+    id: 'lcs-length',
+    title: 'Longest Common Subsequence',
+    titleFr: 'Plus longue sous-séquence commune',
+    description: 'Compute the length of a longest common subsequence of two integer arrays. A subsequence preserves order but need not be contiguous.',
+    descriptionFr: 'Calculez la longueur d’une plus longue sous-séquence commune de deux tableaux d’entiers. Une sous-séquence conserve l’ordre, sans être nécessairement contiguë.',
+    difficulty: 'medium',
+    category: 'Dynamic Programming',
+    categoryFr: 'Programmation dynamique',
+    starterCode: `(* Length of a longest common subsequence *)
+let lcs_length a b =
+  failwith "TODO"`,
+    solution: `let lcs_length a b =
+  let n = Array.length a and m = Array.length b in
+  let dp = Array.make_matrix (n + 1) (m + 1) 0 in
+  for i = 1 to n do
+    for j = 1 to m do
+      if a.(i - 1) = b.(j - 1) then dp.(i).(j) <- dp.(i - 1).(j - 1) + 1
+      else dp.(i).(j) <- max dp.(i - 1).(j) dp.(i).(j - 1)
+    done
+  done;
+  dp.(n).(m)`,
+    tests: `let () =
+  assert (lcs_length [||] [|1; 2|] = 0);
+  assert (lcs_length [|1; 2; 3; 4|] [|2; 4; 3|] = 2);
+  assert (lcs_length [|1; 2; 3; 4; 5|] [|2; 3; 5|] = 3);
+  assert (lcs_length [|1; 1; 1|] [|1; 1|] = 2);
+  print_endline "All tests passed!"`,
+    hints: ['Let dp.(i).(j) describe prefixes of lengths i and j.', 'If the last elements agree, extend the best solution for the shorter prefixes.', 'Otherwise, take the better result from dropping one last element on either side.'],
+    hintsFr: ['Interprétez dp.(i).(j) pour les préfixes de longueurs i et j.', 'Si les derniers éléments sont égaux, prolongez la solution des préfixes plus courts.', 'Sinon, gardez le meilleur résultat en retirant un élément d’un des deux préfixes.']
+  },
+  {
+    id: 'rabin-karp',
+    title: 'Rabin–Karp Search',
+    titleFr: 'Recherche de Rabin–Karp',
+    description: 'Return all starting indices where pattern occurs in text. Use a rolling polynomial hash and verify matching hashes to handle collisions.',
+    descriptionFr: 'Retournez tous les indices de début où pattern apparaît dans text. Utilisez un hachage polynomial glissant et vérifiez les égalités de hachage pour gérer les collisions.',
+    difficulty: 'hard',
+    category: 'Text Algorithms',
+    categoryFr: 'Algorithmes sur les textes',
+    starterCode: `(* Return every occurrence index of pattern in text *)
+let rabin_karp text pattern =
+  failwith "TODO"`,
+    solution: `let rabin_karp text pattern =
+  let n = String.length text and m = String.length pattern in
+  if m = 0 then List.init (n + 1) (fun i -> i)
+  else if m > n then []
+  else
+    let base = 257 and modulus = 1000000007 in
+    let power = ref 1 and ph = ref 0 and th = ref 0 in
+    for _ = 1 to m - 1 do power := (!power * base) mod modulus done;
+    for i = 0 to m - 1 do
+      ph := (!ph * base + Char.code pattern.[i]) mod modulus;
+      th := (!th * base + Char.code text.[i]) mod modulus
+    done;
+    let rec scan i hash acc =
+      if i > n - m then List.rev acc
+      else
+        let acc = if hash = !ph && String.sub text i m = pattern then i :: acc else acc in
+        if i = n - m then List.rev acc
+        else
+          let next = (((hash - Char.code text.[i] * !power) mod modulus + modulus) * base + Char.code text.[i + m]) mod modulus in
+          scan (i + 1) next acc
+    in scan 0 !th []`,
+    tests: `let () =
+  assert (rabin_karp "abracadabra" "abra" = [0; 7]);
+  assert (rabin_karp "aaaaa" "aa" = [0; 1; 2; 3]);
+  assert (rabin_karp "abc" "long" = []);
+  assert (rabin_karp "abc" "" = [0; 1; 2; 3]);
+  print_endline "All tests passed!"`,
+    hints: ['First compute the hash of the pattern and the first window.', 'When sliding by one character, remove the outgoing character and append the incoming one.', 'A hash match is only a candidate: compare the actual substring before recording it.'],
+    hintsFr: ['Calculez d’abord le hachage du motif et de la première fenêtre.', 'En décalant la fenêtre, retirez le caractère sortant et ajoutez le caractère entrant.', 'Une égalité de hachage est une candidature : comparez les chaînes avant de retenir l’indice.']
+  },
+  {
+    id: 'bipartite-matching',
+    title: 'Maximum Bipartite Matching',
+    titleFr: 'Couplage maximum dans un graphe biparti',
+    description: 'The left side has n vertices numbered 0..n-1; adjacency.(u) lists their right-side neighbors, numbered 0..m-1. Return the maximum number of disjoint edges.',
+    descriptionFr: 'La partie gauche contient n sommets numérotés de 0 à n-1 ; adjacency.(u) donne leurs voisins à droite, numérotés de 0 à m-1. Retournez la taille maximale d’un ensemble d’arêtes disjointes.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* Number of edges in a maximum matching *)
+let max_matching adjacency right_size =
+  failwith "TODO"`,
+    solution: `let max_matching adjacency right_size =
+  let matched_left = Array.make right_size (-1) in
+  let rec augment u seen =
+    let rec try_neighbors = function
+      | [] -> false
+      | v :: vs ->
+        if seen.(v) then try_neighbors vs
+        else begin
+          seen.(v) <- true;
+          if matched_left.(v) = -1 || augment matched_left.(v) seen then begin
+            matched_left.(v) <- u; true
+          end else try_neighbors vs
+        end
+    in try_neighbors adjacency.(u)
+  in
+  let count = ref 0 in
+  Array.iteri (fun u _ -> if augment u (Array.make right_size false) then incr count) adjacency;
+  !count`,
+    tests: `let () =
+  assert (max_matching [|[0; 1]; [0]|] 2 = 2);
+  assert (max_matching [|[0]; [0]; [0]|] 1 = 1);
+  assert (max_matching [|[]; [1]|] 2 = 1);
+  assert (max_matching [||] 0 = 0);
+  print_endline "All tests passed!"`,
+    hints: ['Process left vertices one by one and search for an augmenting path.', 'If a right vertex is already matched, recursively try to move its current partner elsewhere.', 'Use a fresh visited array for each attempt to avoid revisiting right vertices.'],
+    hintsFr: ['Traitez les sommets gauches un par un et cherchez un chemin augmentant.', 'Si un sommet droit est déjà apparié, essayez récursivement de déplacer son partenaire.', 'Utilisez un tableau visité neuf pour chaque tentative afin d’éviter les revisites.']
+  },
+  {
+    id: 'knn',
+    title: 'K-Nearest Neighbors',
+    titleFr: 'K plus proches voisins',
+    description: 'Each point is (coordinates, label). Classify a query by majority vote among the k closest points using squared Euclidean distance. Break ties by the smaller label.',
+    descriptionFr: 'Chaque point est (coordonnées, étiquette). Classez une requête par vote majoritaire parmi les k points les plus proches, avec la distance euclidienne au carré. En cas d’égalité, choisissez la plus petite étiquette.',
+    difficulty: 'medium',
+    category: 'Artificial Intelligence',
+    categoryFr: 'Intelligence artificielle',
+    starterCode: `(* points: (coordinate array * label) array *)
+let knn points k query =
+  failwith "TODO"`,
+    solution: `let knn points k query =
+  if k <= 0 || k > Array.length points then invalid_arg "k";
+  let distance coords =
+    if Array.length coords <> Array.length query then invalid_arg "dimension";
+    let sum = ref 0. in
+    for i = 0 to Array.length query - 1 do
+      let d = coords.(i) -. query.(i) in sum := !sum +. d *. d
+    done; !sum
+  in
+  let ordered = Array.to_list points
+    |> List.map (fun (coords, label) -> (distance coords, label))
+    |> List.sort (fun (d1, l1) (d2, l2) -> let c = compare d1 d2 in if c = 0 then compare l1 l2 else c)
+  in
+  let counts = Hashtbl.create k in
+  List.iter (fun (_, label) -> Hashtbl.replace counts label (1 + (try Hashtbl.find counts label with Not_found -> 0))) (List.filteri (fun i _ -> i < k) ordered);
+  Hashtbl.fold (fun label count best -> match best with None -> Some (label, count) | Some (b, c) -> if count > c || (count = c && label < b) then Some (label, count) else best) counts None
+  |> function Some (label, _) -> label | None -> invalid_arg "empty"`,
+    tests: `let points = [|([|0.; 0.|], 0); ([|1.; 0.|], 1); ([|0.; 1.|], 1); ([|5.; 5.|], 0)|]
+let () =
+  assert (knn points 1 [|0.1; 0.|] = 0);
+  assert (knn points 3 [|0.5; 0.5|] = 1);
+  assert (knn [|([|0.|], 4); ([|2.|], 2)|] 2 [|1.|] = 2);
+  print_endline "All tests passed!"`,
+    hints: ['Compute squared distances; the square root does not change the order.', 'Sort candidates by distance and keep the first k.', 'Count labels among those neighbors, then apply the specified tie-break.'],
+    hintsFr: ['Calculez les distances au carré ; la racine ne change pas l’ordre.', 'Triez les points par distance et gardez les k premiers.', 'Comptez les étiquettes puis appliquez la règle de départage.']
+  },
+  {
+    id: 'fast-power',
+    title: 'Fast Exponentiation',
+    titleFr: 'Exponentiation rapide',
+    description: 'Implement integer exponentiation in O(log n) multiplications. Assume exponent n is non-negative.',
+    descriptionFr: 'Implémentez l’exponentiation entière en O(log n) multiplications. On suppose l’exposant n positif ou nul.',
+    difficulty: 'easy',
+    category: 'Algorithms',
+    categoryFr: 'Algorithmes',
+    starterCode: `(* Compute x to the power n in logarithmic time *)
+let fast_power x n =
+  failwith "TODO"`,
+    solution: `let fast_power x n =
+  if n < 0 then invalid_arg "negative exponent";
+  let rec loop acc base exp =
+    if exp = 0 then acc
+    else if exp mod 2 = 0 then loop acc (base * base) (exp / 2)
+    else loop (acc * base) (base * base) (exp / 2)
+  in loop 1 x n`,
+    tests: `let () =
+  assert (fast_power 7 0 = 1);
+  assert (fast_power 2 10 = 1024);
+  assert (fast_power (-3) 3 = -27);
+  assert (fast_power 5 1 = 5);
+  print_endline "All tests passed!"`,
+    hints: ['Separate the cases where the exponent is even and odd.', 'When it is even, square the base and halve the exponent.', 'When it is odd, multiply the accumulator by the base, then continue with the squared base.'],
+    hintsFr: ['Distinguez les cas où l’exposant est pair ou impair.', 'S’il est pair, élevez la base au carré et divisez l’exposant par deux.', 'S’il est impair, multipliez l’accumulateur par la base, puis continuez avec la base au carré.']
+  },
+  {
+    id: 'extended-euclid',
+    title: 'Extended Euclidean Algorithm',
+    titleFr: 'Algorithme d’Euclide étendu',
+    description: 'Return (g, x, y) such that g = gcd(a,b) and ax + by = g. The gcd must be non-negative.',
+    descriptionFr: 'Retournez (g, x, y) tels que g = pgcd(a,b) et ax + by = g. Le pgcd doit être positif ou nul.',
+    difficulty: 'medium',
+    category: 'Algorithms',
+    categoryFr: 'Algorithmes',
+    starterCode: `(* Return gcd and Bezout coefficients *)
+let extended_gcd a b =
+  failwith "TODO"`,
+    solution: `let extended_gcd a b =
+  let rec aux a b =
+    if b = 0 then (abs a, if a < 0 then -1 else 1, 0)
+    else
+      let g, x1, y1 = aux b (a mod b) in
+      (g, y1, x1 - (a / b) * y1)
+  in aux a b`,
+    tests: `let check a b =
+  let g, x, y = extended_gcd a b in
+  assert (g >= 0 && a * x + b * y = g)
+let () =
+  check 30 18; check 17 5; check (-21) 14; check 0 0;
+  assert (let g, _, _ = extended_gcd 30 18 in g = 6);
+  print_endline "All tests passed!"`,
+    hints: ['Use Euclidean division: gcd(a,b) = gcd(b, a mod b).', 'If (x1,y1) are coefficients for (b, a mod b), rewrite the remainder as a - (a / b) * b.', 'Handle signs in the base case so the returned gcd is non-negative.'],
+    hintsFr: ['Utilisez l’algorithme d’Euclide : pgcd(a,b) = pgcd(b, a mod b).', 'Si (x1,y1) convient à (b, a mod b), réécrivez le reste comme a - (a / b) * b.', 'Gérez les signes au cas de base pour obtenir un pgcd positif ou nul.']
+  },
+  {
+    id: 'kruskal',
+    title: 'Kruskal Minimum Spanning Tree',
+    titleFr: 'Arbre couvrant minimum de Kruskal',
+    description: 'Edges are (weight, u, v) in an undirected graph with vertices 0..n-1. Return the total weight of a minimum spanning tree; assume the graph is connected.',
+    descriptionFr: 'Les arêtes sont des triplets (poids, u, v) d’un graphe non orienté de sommets 0..n-1. Retournez le poids total d’un arbre couvrant minimum ; le graphe est supposé connexe.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* edges: (weight, vertex, vertex) list *)
+let kruskal n edges =
+  failwith "TODO"`,
+    solution: `let kruskal n edges =
+  let parent = Array.init n (fun i -> i) in
+  let rank = Array.make n 0 in
+  let rec find x =
+    if parent.(x) <> x then parent.(x) <- find parent.(x);
+    parent.(x)
+  in
+  let union a b =
+    let ra = find a and rb = find b in
+    if ra = rb then false
+    else begin
+      if rank.(ra) < rank.(rb) then parent.(ra) <- rb
+      else if rank.(ra) > rank.(rb) then parent.(rb) <- ra
+      else (parent.(rb) <- ra; rank.(ra) <- rank.(ra) + 1);
+      true
+    end
+  in
+  let sorted = List.sort (fun (w1, _, _) (w2, _, _) -> compare w1 w2) edges in
+  let total = ref 0 and used = ref 0 in
+  List.iter (fun (w, u, v) -> if union u v then (total := !total + w; incr used)) sorted;
+  if n > 0 && !used <> n - 1 then invalid_arg "disconnected graph";
+  !total`,
+    tests: `let () =
+  assert (kruskal 4 [1,0,1; 4,0,2; 2,1,2; 5,1,3; 3,2,3] = 6);
+  assert (kruskal 1 [] = 0);
+  assert (kruskal 3 [7,0,1; 2,1,2; 9,0,2] = 9);
+  print_endline "All tests passed!"`,
+    hints: ['Sort edges by increasing weight.', 'Maintain connected components with a union-find structure.', 'Accept an edge exactly when its endpoints are in different components; stop after n-1 accepted edges.'],
+    hintsFr: ['Triez les arêtes par poids croissant.', 'Maintenez les composantes connexes avec une structure union-find.', 'Acceptez une arête si ses extrémités sont dans deux composantes différentes ; arrêtez après n-1 arêtes.']
+  },
+  {
+    id: 'kosaraju',
+    title: 'Kosaraju Strongly Connected Components',
+    titleFr: 'Composantes fortement connexes de Kosaraju',
+    description: 'Given a directed graph as (vertex, neighbors) pairs with vertices numbered 0..n-1, return the number of strongly connected components.',
+    descriptionFr: 'À partir d’un graphe orienté donné par des couples (sommet, voisins), de sommets numérotés de 0 à n-1, retournez le nombre de composantes fortement connexes.',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* graph: (vertex, outgoing neighbors) list *)
+let kosaraju_count n graph =
+  failwith "TODO"`,
+    solution: `let kosaraju_count n graph =
+  let adj = Array.make n [] and rev = Array.make n [] in
+  List.iter (fun (u, vs) -> List.iter (fun v -> adj.(u) <- v :: adj.(u); rev.(v) <- u :: rev.(v)) vs) graph;
+  let seen = Array.make n false and order = ref [] in
+  let rec first u =
+    if not seen.(u) then begin
+      seen.(u) <- true;
+      List.iter first adj.(u);
+      order := u :: !order
+    end
+  in
+  for u = 0 to n - 1 do first u done;
+  Array.fill seen 0 n false;
+  let rec second u =
+    if not seen.(u) then (seen.(u) <- true; List.iter second rev.(u))
+  in
+  let count = ref 0 in
+  List.iter (fun u -> if not seen.(u) then (incr count; second u)) !order;
+  !count`,
+    tests: `let () =
+  assert (kosaraju_count 5 [0,[1]; 1,[2]; 2,[0;3]; 3,[4]; 4,[3]] = 2);
+  assert (kosaraju_count 4 [0,[1]; 1,[]; 2,[3]; 3,[]] = 4);
+  assert (kosaraju_count 3 [] = 3);
+  print_endline "All tests passed!"`,
+    hints: ['Run a DFS on the original graph and record vertices by finishing time.', 'Reverse every edge, then process vertices in decreasing finishing time.', 'Each DFS tree in the second pass is one strongly connected component.'],
+    hintsFr: ['Parcourez le graphe en profondeur et mémorisez les sommets en ordre de fin.', 'Inversez les arcs, puis traitez les sommets par ordre de fin décroissant.', 'Chaque arbre DFS du second parcours forme une composante fortement connexe.']
+  },
+  {
+    id: 'boyer-moore-bad-character',
+    title: 'Boyer–Moore (Bad Character Rule)',
+    titleFr: 'Boyer–Moore (règle du mauvais caractère)',
+    description: 'Return the first occurrence of pattern in text, or -1. Compare characters from right to left and use the bad-character shift rule.',
+    descriptionFr: 'Retournez la première occurrence de pattern dans text, ou -1. Comparez les caractères de droite à gauche et utilisez la règle de décalage du mauvais caractère.',
+    difficulty: 'hard',
+    category: 'Text Algorithms',
+    categoryFr: 'Algorithmes sur les textes',
+    starterCode: `(* First occurrence index, or -1 *)
+let boyer_moore text pattern =
+  failwith "TODO"`,
+    solution: `let boyer_moore text pattern =
+  let n = String.length text and m = String.length pattern in
+  if m = 0 then 0
+  else if m > n then -1
+  else
+    let last = Hashtbl.create m in
+    for j = 0 to m - 1 do Hashtbl.replace last pattern.[j] j done;
+    let rec search start =
+      if start > n - m then -1
+      else
+        let j = ref (m - 1) in
+        while !j >= 0 && pattern.[!j] = text.[start + !j] do decr j done;
+        if !j < 0 then start
+        else
+          let c = text.[start + !j] in
+          let previous = try Hashtbl.find last c with Not_found -> -1 in
+          search (start + max 1 (!j - previous))
+    in search 0`,
+    tests: `let () =
+  assert (boyer_moore "abracadabra" "cada" = 4);
+  assert (boyer_moore "aaaaab" "aaab" = 2);
+  assert (boyer_moore "abcdef" "xyz" = -1);
+  assert (boyer_moore "abc" "" = 0);
+  print_endline "All tests passed!"`,
+    hints: ['Precompute the rightmost position of each character in the pattern.', 'At each alignment, compare from the pattern’s last character toward the first.', 'On mismatch at j, shift so the mismatching text character aligns with its last occurrence in the pattern; never shift by less than one.'],
+    hintsFr: ['Pré-calculer la dernière position de chaque caractère du motif.', 'À chaque alignement, comparez de droite à gauche.', 'En cas d’échec en j, alignez le caractère du texte sur sa dernière occurrence dans le motif ; décalez toujours d’au moins un.']
+  },
+  {
+    id: 'a-star',
+    title: 'A* Shortest Path',
+    titleFr: 'Plus court chemin par A*',
+    description: 'Use A* on a graph with non-negative edge weights. graph.(u) contains (v, cost); heuristic.(u) estimates the remaining distance. Return the path from start to goal, or [].',
+    descriptionFr: 'Appliquez A* à un graphe dont les poids sont positifs ou nuls. graph.(u) contient (v, coût) ; heuristic.(u) estime la distance restante. Retournez le chemin de start à goal, ou [].',
+    difficulty: 'hard',
+    category: 'Graphs',
+    categoryFr: 'Graphes',
+    starterCode: `(* graph: adjacency arrays of (neighbor, cost) *)
+let a_star graph heuristic start goal =
+  failwith "TODO"`,
+    solution: `let a_star graph heuristic start goal =
+  let n = Array.length graph in
+  let g = Array.make n max_int and parent = Array.make n (-1) and closed = Array.make n false in
+  g.(start) <- 0;
+  let rec loop () =
+    let current = ref (-1) in
+    for v = 0 to n - 1 do
+      if not closed.(v) && g.(v) <> max_int && (!current = -1 || g.(v) + heuristic.(v) < g.(!current) + heuristic.(!current)) then current := v
+    done;
+    if !current = -1 then []
+    else if !current = goal then begin
+      let rec build v acc = if v = -1 then acc else build parent.(v) (v :: acc) in
+      build goal []
+    end else begin
+      closed.(!current) <- true;
+      Array.iter (fun (v, w) ->
+        if not closed.(v) && g.(!current) <= max_int - w && g.(!current) + w < g.(v) then begin
+          g.(v) <- g.(!current) + w; parent.(v) <- !current
+        end
+      ) graph.(!current);
+      loop ()
+    end
+  in loop ()`,
+    tests: `let () =
+  let g = [|[|1,1; 2,4|]; [|2,2; 3,5|]; [|3,1|]; [||]|] in
+  assert (a_star g [|3;2;1;0|] 0 3 = [0;1;2;3]);
+  assert (a_star g [|0;0;0;0|] 3 0 = []);
+  assert (a_star g [|0;0;0;0|] 2 2 = [2]);
+  print_endline "All tests passed!"`,
+    hints: ['Keep the best known cost g(v) from start and choose next the open vertex minimizing g(v) + heuristic(v).', 'When a cheaper route to a neighbor is found, update its cost and predecessor.', 'Reconstruct the route by following predecessors from goal. For optimality, the heuristic should be admissible.'],
+    hintsFr: ['Mémorisez le meilleur coût g(v) depuis le départ et choisissez le sommet ouvert minimisant g(v) + heuristic(v).', 'Lorsqu’un chemin moins coûteux vers un voisin est trouvé, mettez à jour son coût et son prédécesseur.', 'Reconstruisez le chemin en remontant les prédécesseurs depuis l’arrivée. Pour garantir l’optimalité, l’heuristique doit être admissible.']
+  },
+  {
+    id: 'huffman',
+    title: 'Huffman Coding Tree',
+    titleFr: 'Arbre de codage de Huffman',
+    description: 'Build a Huffman tree from (symbol, frequency) pairs. Repeatedly combine the two least frequent trees. Use the provided tree type; left and right correspond to bits 0 and 1.',
+    descriptionFr: 'Construisez un arbre de Huffman à partir de couples (symbole, fréquence). Fusionnez à répétition les deux arbres de plus faible fréquence. Les branches gauche et droite correspondent aux bits 0 et 1.',
+    difficulty: 'hard',
+    category: 'Compression',
+    categoryFr: 'Compression',
+    starterCode: `type huffman = Leaf of char | Node of huffman * huffman
+
+(* Build a coding tree from symbol frequencies *)
+let huffman frequencies =
+  failwith "TODO"`,
+    solution: `type huffman = Leaf of char | Node of huffman * huffman
+
+let huffman frequencies =
+  let rec insert item = function
+    | [] -> [item]
+    | (w, _) :: rest as all -> if fst item <= w then item :: all else (List.hd all) :: insert item rest
+  in
+  let initial = List.fold_left (fun acc (c, w) -> insert (w, Leaf c) acc) [] frequencies in
+  let rec build = function
+    | [] -> invalid_arg "empty frequencies"
+    | [(_, tree)] -> tree
+    | (w1, t1) :: (w2, t2) :: rest -> build (insert (w1 + w2, Node (t1, t2)) rest)
+  in build initial`,
+    tests: `let rec weight = function
+  | Leaf _ -> 1
+  | Node (l, r) -> weight l + weight r
+let rec cost depth = function
+  | Leaf _ -> depth
+  | Node (l, r) -> cost (depth + 1) l + cost (depth + 1) r
+let () =
+  let t = huffman ['a', 5; 'b', 2; 'c', 1; 'd', 1] in
+  assert (weight t = 4);
+  assert (cost 0 t = 9);
+  let one = huffman ['x', 7] in
+  assert (weight one = 1);
+  print_endline "All tests passed!"`,
+    hints: ['Keep a collection of trees ordered by their total frequency.', 'Remove the two smallest, create a node with them as children, and insert that node with summed frequency.', 'Continue until one tree remains.'],
+    hintsFr: ['Maintenez une collection d’arbres triée selon leur fréquence totale.', 'Retirez les deux plus petits, créez un nœud qui les regroupe et réinsérez-le avec la somme de leurs fréquences.', 'Continuez jusqu’à ce qu’il ne reste qu’un arbre.']
+  },
+  {
+    id: 'kmeans',
+    title: 'K-Means Clustering',
+    titleFr: 'Algorithme des k-moyennes',
+    description: 'Given 1D data and initial centroids, perform a fixed number of k-means iterations. Return the final centroids. Break equal-distance ties toward the smaller centroid index.',
+    descriptionFr: 'À partir de données réelles en dimension 1 et de centroïdes initiaux, effectuez un nombre fixé d’itérations de k-moyennes. Retournez les centroïdes finaux. En cas d’égalité des distances, choisissez l’indice le plus petit.',
+    difficulty: 'medium',
+    category: 'Artificial Intelligence',
+    categoryFr: 'Intelligence artificielle',
+    starterCode: `(* Return centroids after the requested number of iterations *)
+let kmeans data centroids iterations =
+  failwith "TODO"`,
+    solution: `let kmeans data centroids iterations =
+  if Array.length centroids = 0 || iterations < 0 then invalid_arg "parameters";
+  let centers = Array.copy centroids in
+  for _ = 1 to iterations do
+    let sums = Array.make (Array.length centers) 0. and counts = Array.make (Array.length centers) 0 in
+    Array.iter (fun x ->
+      let best = ref 0 in
+      for j = 1 to Array.length centers - 1 do
+        if abs_float (x -. centers.(j)) < abs_float (x -. centers.(!best)) then best := j
+      done;
+      sums.(!best) <- sums.(!best) +. x; counts.(!best) <- counts.(!best) + 1
+    ) data;
+    for j = 0 to Array.length centers - 1 do
+      if counts.(j) > 0 then centers.(j) <- sums.(j) /. float_of_int counts.(j)
+    done
+  done;
+  centers`,
+    tests: `let close a b = abs_float (a -. b) < 1e-9
+let () =
+  let r = kmeans [|0.; 1.; 9.; 10.|] [|0.; 10.|] 1 in
+  assert (close r.(0) 0.5 && close r.(1) 9.5);
+  let unchanged = kmeans [|1.; 3.|] [|0.; 4.|] 0 in
+  assert (close unchanged.(0) 0. && close unchanged.(1) 4.);
+  let empty_cluster = kmeans [|2.; 4.|] [|0.; 100.|] 1 in
+  assert (close empty_cluster.(1) 100.);
+  print_endline "All tests passed!"`,
+    hints: ['For each datum, assign it to the nearest current centroid.', 'Accumulate a sum and a count for each cluster.', 'Replace each nonempty cluster’s centroid with its mean; decide how to handle an empty cluster and keep it unchanged here.'],
+    hintsFr: ['Affectez chaque donnée au centroïde actuel le plus proche.', 'Calculez une somme et un effectif par groupe.', 'Remplacez le centroïde de chaque groupe non vide par sa moyenne ; ici, un groupe vide conserve son centroïde.']
+  },
 ];
 
 export const categories = [...new Set(exercises.map(e => e.category))];
